@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Image Caption Generator</title>
+    <meta name="description" content="Upload images and automatically generate captions using AI, classify images, and extract tags.">
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <!-- Teachable Machine Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@1.3.1/dist/tf.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@0.8/dist/teachablemachine-image.min.js"></script>
+</head>
+<body>
+    <div class="app-container">
+        <header>
+            <h1>AI Image <span>Caption Studio</span></h1>
+            <p>Upload an image to magically generate detailed captions, detect objects, and classify scenes.</p>
+        </header>
+
+        <main>
+            <!-- Upload Section -->
+            <section class="card upload-section">
+                <div id="drop-zone" class="drop-zone">
+                    <div class="drop-zone-content">
+                        <svg width="50" height="50" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+                        <p>Drag & Drop your image here</p>
+                        <span>or</span>
+                        <button class="btn primary-btn" id="browse-btn">Browse Files</button>
+                        <input type="file" id="file-input" accept="image/jpeg, image/png, image/webp" hidden>
+                    </div>
+                </div>
+                <div id="preview-container" class="preview-container hidden">
+                    <img id="image-preview" src="" alt="Image Preview">
+                    <button class="btn secondary-btn" id="remove-img-btn">Remove</button>
+                    <button class="btn primary-btn" id="generate-btn">Generate Captions</button>
+                </div>
+            </section>
+
+            <!-- Loading Spinner -->
+            <div id="loading-spinner" class="spinner-container hidden">
+                <div class="spinner"></div>
+                <p>AI is analyzing your image...</p>
+            </div>
+
+            <!-- Results Section -->
+            <section id="results-section" class="results-section hidden">
+                
+                <div class="results-grid">
+                    <!-- Context Card -->
+                    <div class="card context-card">
+                        <h3>Analysis Context</h3>
+                        <div class="context-item">
+                            <span class="label">TM Classification:</span>
+                            <span id="tm-class" class="value badge">-</span>
+                        </div>
+                        <div class="context-item">
+                            <span class="label">Detected Objects:</span>
+                            <span id="detected-objects" class="value">-</span>
+                        </div>
+                        <div class="context-item">
+                            <span class="label">Scene:</span>
+                            <span id="scene-desc" class="value">-</span>
+                        </div>
+                        <div class="tags-container" id="tags-container">
+                            <!-- Tags will be injected here -->
+                        </div>
+                    </div>
+
+                    <!-- Captions Card -->
+                    <div class="card captions-card">
+                        <h3>Generated Captions</h3>
+                        
+                        <div class="caption-block">
+                            <div class="caption-header">
+                                <h4>Descriptive</h4>
+                                <button class="copy-btn" data-target="desc-cap" aria-label="Copy to clipboard">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                                </button>
+                            </div>
+                            <p id="desc-cap" class="caption-text">-</p>
+                        </div>
+
+                        <div class="caption-block">
+                            <div class="caption-header">
+                                <h4>Creative</h4>
+                                <button class="copy-btn" data-target="create-cap" aria-label="Copy to clipboard">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                                </button>
+                            </div>
+                            <p id="create-cap" class="caption-text">-</p>
+                        </div>
+
+                        <div class="caption-block">
+                            <div class="caption-header">
+                                <h4>Accessibility</h4>
+                                <button class="copy-btn" data-target="access-cap" aria-label="Copy to clipboard">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                                </button>
+                            </div>
+                            <p id="access-cap" class="caption-text">-</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Feedback Section -->
+                <div class="card feedback-card">
+                    <h3>Rate these results</h3>
+                    <div class="star-rating" id="star-rating">
+                        <span data-value="1">★</span>
+                        <span data-value="2">★</span>
+                        <span data-value="3">★</span>
+                        <span data-value="4">★</span>
+                        <span data-value="5">★</span>
+                    </div>
+                    <textarea id="feedback-comment" placeholder="Any additional comments?"></textarea>
+                    <button class="btn primary-btn" id="submit-feedback">Submit Feedback</button>
+                    <p id="feedback-msg" class="success-msg hidden">Thank you for your feedback!</p>
+                </div>
+            </section>
+            
+            <!-- Gallery Section -->
+            <section class="gallery-section">
+                <h2>Recent Uploads</h2>
+                <div class="gallery-grid" id="gallery-grid">
+                    <!-- Gallery items will be injected here -->
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
